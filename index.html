@@ -42,8 +42,32 @@
   .header {
     border-bottom: 2px solid #4A3222;
     padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
     margin-bottom: 20px;
   }
+  .tab-btn {
+    flex: 1;
+    font-family: 'Special Elite', monospace;
+    font-size: 13px;
+    padding: 8px 6px;
+    background: #E0D3B8;
+    color: #6B5842;
+    border: 1px solid #B8A583;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: #4A3222;
+    color: #EDE3D0;
+    border-color: #4A3222;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
 
   .progress-row {
     display: flex;
@@ -97,6 +121,13 @@
     color: #4A3222;
     margin: 28px 0 10px;
   }
+  h2:first-child { margin-top: 0; }
+
+  .section-progress {
+    font-size: 12px;
+    color: #6B5842;
+    margin-bottom: 10px;
+  }
 
   .satchel {
     padding: 10px 12px;
@@ -136,6 +167,20 @@
     font-size: 12px; color: #6B5842;
   }
 
+  .legend-item {
+    padding: 8px 10px;
+    border-radius: 3px;
+    margin-bottom: 6px;
+    background: #F5EEDC;
+    border: 1px solid #B8A583;
+    cursor: pointer;
+  }
+  .legend-item.got { background: #DCE0CC; border-color: #5F6B45; }
+  .legend-top { display: flex; align-items: flex-start; gap: 8px; }
+  .legend-name { font-size: 14px; flex: 1; }
+  .legend-name.got { text-decoration: line-through; color: #5F6B45; }
+  .legend-loc { margin-top: 3px; padding-left: 23px; font-size: 12px; color: #6B5842; }
+
   .status-line {
     text-align: center; font-size: 12px; color: #8A7A5C; margin: 6px 0 12px;
     min-height: 16px;
@@ -162,21 +207,38 @@
     <div class="subtitle">Legend of the East — pelt tally</div>
   </div>
 
-  <div class="progress-row">
-    <span id="progress-text">0 of 21 collected</span>
-    <span id="progress-pct">0%</span>
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-satchels" data-tab="satchels">Satchels</button>
+    <button class="tab-btn" id="tab-legendaries" data-tab="legendaries">Legendaries</button>
   </div>
-  <div class="bar-track"><div class="bar-fill" id="bar-fill" style="width:0%"></div></div>
 
-  <div id="pelt-list"></div>
+  <div class="panel active" id="panel-satchels">
+    <div class="progress-row">
+      <span id="progress-text">0 of 21 collected</span>
+      <span id="progress-pct">0%</span>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="bar-fill" style="width:0%"></div></div>
 
-  <h2>Satchels to craft</h2>
-  <div id="satchel-list"></div>
+    <div id="pelt-list"></div>
+
+    <h2>Satchels to craft</h2>
+    <div id="satchel-list"></div>
+  </div>
+
+  <div class="panel" id="panel-legendaries">
+    <h2>Legendary animals</h2>
+    <div class="section-progress" id="animal-progress">0 of 16 hunted</div>
+    <div id="legendary-animal-list"></div>
+
+    <h2>Legendary fish</h2>
+    <div class="section-progress" id="fish-progress">0 of 15 caught</div>
+    <div id="legendary-fish-list"></div>
+  </div>
 
   <div class="status-line" id="status-line"></div>
 
   <div class="reset-wrap">
-    <button class="reset-btn" id="reset-btn">↺ reset tally</button>
+    <button class="reset-btn" id="reset-btn">↺ reset everything</button>
   </div>
 </div>
 
@@ -208,13 +270,56 @@
     { name: "Legend of the East Satchel", milestone: "Craft all 6 satchels above", pelts: [["deer",1],["cougar",1],["wolf",1]] },
   ];
 
+  const LEGENDARY_ANIMALS = [
+    { name: 'Beaver "Malia"', loc: "Butcher Creek, New Hanover" },
+    { name: 'Grizzly Bear "Bharati"', loc: "Grizzlies East, Ambarino" },
+    { name: "Bighorn Ram", loc: "Cattail Pond, Ambarino" },
+    { name: 'Boar "Oryx"', loc: "Bluewater Marsh, Lemoyne" },
+    { name: 'Buck "Obie"', loc: "Black Bone Forest, Ambarino" },
+    { name: 'Coyote "Suki"', loc: "Scarlett Meadows, Lemoyne" },
+    { name: 'Elk "Enyeto"', loc: "Bacchus Station, New Hanover" },
+    { name: 'Fox "Layla"', loc: "North of Rhodes Fence, Lemoyne" },
+    { name: 'Moose "Anoki"', loc: "Roanoke Ridge, Ambarino" },
+    { name: "White Bison", loc: "Lake Isabella, Ambarino" },
+    { name: 'Wolf "Hotah"', loc: "Cotorra Springs, Ambarino" },
+    { name: 'Panther "Giaguaro"', loc: "Lemoyne (needs Master Hunter rank 9)" },
+    { name: 'Bullgator "Lacartus"', loc: "Bayou Nwa, Lemoyne" },
+    { name: "Cougar", loc: "Gaptooth Ridge, New Austin" },
+    { name: 'Pronghorn "Ira"', loc: "Del Lobo Rock, New Austin" },
+    { name: 'Bison "Tatanka"', loc: "Hennigan's Stead, New Austin" },
+  ];
+
+  const LEGENDARY_FISH = [
+    { name: "Bluegill", loc: "Flat Iron Lake, near Rhodes — lake lure" },
+    { name: "Chain Pickerel", loc: "Dakota River, near Flatneck Station — river lure" },
+    { name: "Largemouth Bass", loc: "San Luis River, New Austin — lake lure" },
+    { name: "Rock Bass", loc: "Kamassa River, Tall Trees — lake lure" },
+    { name: "Smallmouth Bass", loc: "Owanjila, West Elizabeth — lake lure" },
+    { name: "Redfin Pickerel", loc: "Stillwater Creek, New Austin — lake lure" },
+    { name: "Channel Catfish", loc: "Upper Montana River — river lure" },
+    { name: "Longnose Gar", loc: "Lake Lagras, Bluewater Marsh — swamp lure" },
+    { name: "Muskie", loc: "Lannahechee River, near Van Horn — river lure" },
+    { name: "Perch", loc: "Elysian Pool, near Annesburg — lake lure" },
+    { name: "Lake Sturgeon", loc: "Kamassa/Lannahechee confluence, near Saint Denis — river lure" },
+    { name: "Steelhead Trout", loc: "Kamassa River, Roanoke Ridge — river lure" },
+    { name: "Sockeye Salmon", loc: "Lake Isabella, Ambarino — lake lure" },
+    { name: "Bullhead Catfish", loc: "West of Sisika Penitentiary, needs a boat — river lure" },
+    { name: "Catfish (bonus)", loc: "Rio Bravo, New Austin — epilogue only, unlocks after the other 14" },
+  ];
+
   const STORAGE_KEY = "pelt-tracker-v1";
   const DEFAULT_PELTS = {};
   ANIMALS.forEach(a => DEFAULT_PELTS[a.key] = 0);
   DEFAULT_PELTS.deer = 2;
   DEFAULT_PELTS.buck = 1;
 
-  let state = { pelts: { ...DEFAULT_PELTS }, crafted: {} };
+  let state = {
+    pelts: { ...DEFAULT_PELTS },
+    crafted: {},
+    legendaryAnimals: {},
+    legendaryFish: {},
+    activeTab: "satchels",
+  };
 
   function load() {
     try {
@@ -223,6 +328,9 @@
         const parsed = JSON.parse(raw);
         state.pelts = { ...DEFAULT_PELTS, ...parsed.pelts };
         state.crafted = parsed.crafted || {};
+        state.legendaryAnimals = parsed.legendaryAnimals || {};
+        state.legendaryFish = parsed.legendaryFish || {};
+        state.activeTab = parsed.activeTab || "satchels";
       }
       setStatus("");
     } catch (e) {
@@ -257,14 +365,65 @@
     render();
   }
 
-  function resetAll() {
-    if (!confirm("Reset all pelt counts and satchel checkmarks?")) return;
-    state = { pelts: { ...DEFAULT_PELTS }, crafted: {} };
+  function toggleLegendary(kind, name) {
+    const bucket = kind === "animal" ? state.legendaryAnimals : state.legendaryFish;
+    bucket[name] = !bucket[name];
     save();
     render();
   }
 
+  function switchTab(tab) {
+    state.activeTab = tab;
+    save();
+    render();
+  }
+
+  function resetAll() {
+    if (!confirm("Reset all pelt counts, satchel checkmarks, and legendary progress?")) return;
+    state = {
+      pelts: { ...DEFAULT_PELTS },
+      crafted: {},
+      legendaryAnimals: {},
+      legendaryFish: {},
+      activeTab: state.activeTab,
+    };
+    save();
+    render();
+  }
+
+  function renderLegendarySection(listId, progressId, items, kind, bucket, totalLabel) {
+    const list = document.getElementById(listId);
+    list.innerHTML = "";
+    let have = 0;
+    items.forEach(item => {
+      const got = !!bucket[item.name];
+      if (got) have++;
+      const div = document.createElement("div");
+      div.className = "legend-item" + (got ? " got" : "");
+      div.dataset.kind = kind;
+      div.dataset.name = item.name;
+      div.innerHTML = `
+        <div class="legend-top">
+          <span class="box ${got ? "checked" : ""}">${got ? "✓" : ""}</span>
+          <span class="legend-name ${got ? "got" : ""}">${item.name}</span>
+        </div>
+        <div class="legend-loc">${item.loc}</div>
+      `;
+      list.appendChild(div);
+    });
+    document.getElementById(progressId).textContent = `${have} of ${items.length} ${totalLabel}`;
+    list.querySelectorAll(".legend-item").forEach(el => {
+      el.addEventListener("click", () => toggleLegendary(el.dataset.kind, el.dataset.name));
+    });
+  }
+
   function render() {
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tab === state.activeTab);
+    });
+    document.getElementById("panel-satchels").classList.toggle("active", state.activeTab === "satchels");
+    document.getElementById("panel-legendaries").classList.toggle("active", state.activeTab === "legendaries");
+
     const peltList = document.getElementById("pelt-list");
     peltList.innerHTML = "";
     let totalHave = 0, totalTarget = 0;
@@ -326,9 +485,15 @@
     satchelList.querySelectorAll("[data-toggle]").forEach(el => {
       el.addEventListener("click", () => toggleCrafted(el.dataset.toggle));
     });
+
+    renderLegendarySection("legendary-animal-list", "animal-progress", LEGENDARY_ANIMALS, "animal", state.legendaryAnimals, "hunted");
+    renderLegendarySection("legendary-fish-list", "fish-progress", LEGENDARY_FISH, "fish", state.legendaryFish, "caught");
   }
 
   document.getElementById("reset-btn").addEventListener("click", resetAll);
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
 
   load();
   render();
