@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pearson's Ledger</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rye&family=Special+Elite&display=swap');
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #EDE3D0;
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(74,50,34,0.05), transparent 40%),
+      radial-gradient(circle at 80% 60%, rgba(74,50,34,0.05), transparent 40%);
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px;
+    font-family: 'Special Elite', monospace;
+    color: #241C15;
+  }
+
+  .wrap { width: 100%; max-width: 480px; }
+
+  h1 {
+    font-family: 'Rye', serif;
+    font-size: 28px;
+    text-align: center;
+    color: #4A3222;
+    margin: 0;
+    letter-spacing: 0.5px;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 13px;
+    color: #6B5842;
+    margin: 4px 0 16px;
+  }
+  .header {
+    border-bottom: 2px solid #4A3222;
+    padding-bottom: 12px;
+    margin-bottom: 20px;
+  }
+
+  .progress-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #4A3222;
+    margin-bottom: 4px;
+  }
+  .bar-track {
+    height: 12px;
+    background: #D8C9A8;
+    border: 1px solid #4A3222;
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .bar-fill {
+    height: 100%;
+    background: #B8923B;
+    transition: width 0.25s ease;
+  }
+
+  .pelt-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 2px;
+    border-bottom: 1px dashed #B8A583;
+    font-size: 14px;
+  }
+  .pelt-name { display: flex; align-items: center; gap: 8px; }
+  .pelt-name .check { width: 16px; text-align: center; color: #5F6B45; }
+  .pelt-name.done span.label { text-decoration: line-through; color: #5F6B45; }
+
+  .counter { display: flex; align-items: center; gap: 10px; }
+  .counter button {
+    width: 26px; height: 26px;
+    background: #4A3222; color: #EDE3D0;
+    border: none; border-radius: 3px;
+    font-size: 16px; line-height: 1;
+    cursor: pointer;
+  }
+  .counter button:active { transform: scale(0.95); }
+  .count-label { width: 44px; text-align: center; font-size: 13px; }
+  .count-label.done { color: #5F6B45; }
+  .count-label.pending { color: #9C3B2E; }
+
+  h2 {
+    font-family: 'Rye', serif;
+    font-size: 20px;
+    color: #4A3222;
+    margin: 28px 0 10px;
+  }
+
+  .satchel {
+    padding: 10px 12px;
+    border-radius: 3px;
+    margin-bottom: 8px;
+    background: #F5EEDC;
+    border: 1px solid #B8A583;
+  }
+  .satchel.crafted { background: #DCE0CC; border-color: #5F6B45; }
+
+  .satchel-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .satchel-name { display: flex; align-items: flex-start; gap: 8px; flex: 1; font-size: 14px; }
+  .satchel-name.crafted { text-decoration: line-through; color: #5F6B45; }
+  .box {
+    width: 15px; height: 15px; margin-top: 2px; flex-shrink: 0;
+    border: 1px solid #4A3222; border-radius: 2px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: white;
+  }
+  .box.checked { background: #5F6B45; border-color: #5F6B45; }
+
+  .badge {
+    font-size: 11px; padding: 2px 8px; border-radius: 3px;
+    color: #EDE3D0; flex-shrink: 0; white-space: nowrap;
+  }
+  .badge.ready { background: #5F6B45; }
+  .badge.need { background: #9C3B2E; }
+
+  .satchel-detail {
+    margin-top: 6px; padding-left: 23px;
+    font-size: 12px; color: #6B5842;
+  }
+
+  .status-line {
+    text-align: center; font-size: 12px; color: #8A7A5C; margin: 6px 0 12px;
+    min-height: 16px;
+  }
+  .status-line.error { color: #9C3B2E; }
+
+  .reset-wrap { text-align: center; }
+  .reset-btn {
+    font-family: 'Special Elite', monospace;
+    font-size: 12px;
+    color: #6B5842;
+    background: transparent;
+    border: 1px solid #B8A583;
+    border-radius: 3px;
+    padding: 6px 14px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>Pearson's Ledger</h1>
+    <div class="subtitle">Legend of the East — pelt tally</div>
+  </div>
+
+  <div class="progress-row">
+    <span id="progress-text">0 of 21 collected</span>
+    <span id="progress-pct">0%</span>
+  </div>
+  <div class="bar-track"><div class="bar-fill" id="bar-fill" style="width:0%"></div></div>
+
+  <div id="pelt-list"></div>
+
+  <h2>Satchels to craft</h2>
+  <div id="satchel-list"></div>
+
+  <div class="status-line" id="status-line"></div>
+
+  <div class="reset-wrap">
+    <button class="reset-btn" id="reset-btn">↺ reset tally</button>
+  </div>
+</div>
+
+<script>
+  const ANIMALS = [
+    { key: "deer", label: "Deer", target: 7 },
+    { key: "elk", label: "Elk", target: 2 },
+    { key: "buck", label: "Buck", target: 1 },
+    { key: "badger", label: "Badger", target: 1 },
+    { key: "squirrel", label: "Squirrel", target: 1 },
+    { key: "panther", label: "Panther", target: 1 },
+    { key: "bison", label: "Bison", target: 1 },
+    { key: "raccoon", label: "Raccoon", target: 1 },
+    { key: "boar", label: "Boar", target: 1 },
+    { key: "iguana", label: "Iguana", target: 1 },
+    { key: "beaver", label: "Beaver", target: 1 },
+    { key: "rabbit", label: "Rabbit", target: 1 },
+    { key: "cougar", label: "Cougar", target: 1 },
+    { key: "wolf", label: "Wolf", target: 1 },
+  ];
+
+  const SATCHELS = [
+    { name: "Provisions Satchel", milestone: "Upgrade camp Provisions Wagon x2", pelts: [["deer",1],["bison",1],["raccoon",1]] },
+    { name: "Tonics Satchel", milestone: "Upgrade camp Medicine Wagon x2", pelts: [["deer",1],["elk",1],["buck",1]] },
+    { name: "Ingredients Satchel", milestone: "Donate 5 carcasses to Pearson", pelts: [["deer",1],["badger",1],["squirrel",1]] },
+    { name: "Materials Satchel", milestone: "Craft 3 recipes at Scout Fire", pelts: [["deer",1],["boar",1],["iguana",1]] },
+    { name: "Kit Satchel", milestone: "Donate 3 valuables to camp fund", pelts: [["deer",1],["elk",1],["panther",1]] },
+    { name: "Valuables Satchel", milestone: "Donate $50 to camp fund", pelts: [["deer",1],["beaver",1],["rabbit",1]] },
+    { name: "Legend of the East Satchel", milestone: "Craft all 6 satchels above", pelts: [["deer",1],["cougar",1],["wolf",1]] },
+  ];
+
+  const STORAGE_KEY = "pelt-tracker-v1";
+  const DEFAULT_PELTS = {};
+  ANIMALS.forEach(a => DEFAULT_PELTS[a.key] = 0);
+  DEFAULT_PELTS.deer = 2;
+  DEFAULT_PELTS.buck = 1;
+
+  let state = { pelts: { ...DEFAULT_PELTS }, crafted: {} };
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state.pelts = { ...DEFAULT_PELTS, ...parsed.pelts };
+        state.crafted = parsed.crafted || {};
+      }
+      setStatus("");
+    } catch (e) {
+      setStatus("Couldn't load saved progress on this device.", true);
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      setStatus("saved");
+    } catch (e) {
+      setStatus("Couldn't save. Storage may be full or blocked.", true);
+    }
+  }
+
+  function setStatus(msg, isError) {
+    const el = document.getElementById("status-line");
+    el.textContent = msg;
+    el.className = "status-line" + (isError ? " error" : "");
+  }
+
+  function adjust(key, delta) {
+    state.pelts[key] = Math.max(0, state.pelts[key] + delta);
+    save();
+    render();
+  }
+
+  function toggleCrafted(name) {
+    state.crafted[name] = !state.crafted[name];
+    save();
+    render();
+  }
+
+  function resetAll() {
+    if (!confirm("Reset all pelt counts and satchel checkmarks?")) return;
+    state = { pelts: { ...DEFAULT_PELTS }, crafted: {} };
+    save();
+    render();
+  }
+
+  function render() {
+    const peltList = document.getElementById("pelt-list");
+    peltList.innerHTML = "";
+    let totalHave = 0, totalTarget = 0;
+
+    ANIMALS.forEach(a => {
+      const have = state.pelts[a.key];
+      const done = have >= a.target;
+      totalHave += Math.min(have, a.target);
+      totalTarget += a.target;
+
+      const row = document.createElement("div");
+      row.className = "pelt-row";
+      row.innerHTML = `
+        <div class="pelt-name ${done ? "done" : ""}">
+          <span class="check">${done ? "✓" : ""}</span>
+          <span class="label">${a.label}</span>
+        </div>
+        <div class="counter">
+          <button data-action="minus" data-key="${a.key}">−</button>
+          <span class="count-label ${done ? "done" : "pending"}">${have}/${a.target}</span>
+          <button data-action="plus" data-key="${a.key}">+</button>
+        </div>
+      `;
+      peltList.appendChild(row);
+    });
+
+    document.getElementById("progress-text").textContent = `${totalHave} of ${totalTarget} collected`;
+    const pct = Math.round((totalHave / totalTarget) * 100);
+    document.getElementById("progress-pct").textContent = `${pct}%`;
+    document.getElementById("bar-fill").style.width = pct + "%";
+
+    const satchelList = document.getElementById("satchel-list");
+    satchelList.innerHTML = "";
+    SATCHELS.forEach(s => {
+      const ready = s.pelts.every(([k, q]) => state.pelts[k] >= q);
+      const isCrafted = !!state.crafted[s.name];
+      const div = document.createElement("div");
+      div.className = "satchel" + (isCrafted ? " crafted" : "");
+      const reqText = s.pelts.map(([k, q]) => `${q} ${ANIMALS.find(a => a.key === k).label}`).join(", ");
+      div.innerHTML = `
+        <div class="satchel-top" data-toggle="${s.name}">
+          <div class="satchel-name ${isCrafted ? "crafted" : ""}">
+            <span class="box ${isCrafted ? "checked" : ""}">${isCrafted ? "✓" : ""}</span>
+            <span>${s.name}</span>
+          </div>
+          ${!isCrafted ? `<span class="badge ${ready ? "ready" : "need"}">${ready ? "ready" : "need more"}</span>` : ""}
+        </div>
+        ${!isCrafted ? `<div class="satchel-detail">${s.milestone} · ${reqText}</div>` : ""}
+      `;
+      satchelList.appendChild(div);
+    });
+
+    peltList.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const delta = btn.dataset.action === "plus" ? 1 : -1;
+        adjust(btn.dataset.key, delta);
+      });
+    });
+    satchelList.querySelectorAll("[data-toggle]").forEach(el => {
+      el.addEventListener("click", () => toggleCrafted(el.dataset.toggle));
+    });
+  }
+
+  document.getElementById("reset-btn").addEventListener("click", resetAll);
+
+  load();
+  render();
+</script>
+</body>
+</html>
